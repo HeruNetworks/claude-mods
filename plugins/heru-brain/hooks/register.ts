@@ -188,7 +188,7 @@ export const register: Register = on => {
       await identify($)
       await fetchBriefing($)
     } catch { /* the chat carries on */ }
-    await dbg($, `session.start heru-brain 0.1.6 brain=${brainName} remote=${remoteName} id=${remoteId} briefing=${briefing.length}`)
+    await dbg($, `session.start heru-brain 0.1.7 brain=${brainName} remote=${remoteName} id=${remoteId} briefing=${briefing.length}`)
     return next(e)
   })
 
@@ -208,7 +208,10 @@ export const register: Register = on => {
           if (briefing) break
           if (attempt < tries - 1) await $.clock.sleep(2500)
         }
-        if (briefing && !isRegistered) {
+        // A system notice must never register or rename a chat (23 Nov 2026: a chat was renamed
+        // '<task-notification> ...'). Messages from the Master chat still do: they are how chats get opened.
+        const isNotice = /^\s*(<task-notification|\[SYSTEM NOTIFICATION)/.test(e.text)
+        if (briefing && !isRegistered && !isNotice) {
           await registerChat($, e.text)
           if (titleNote) extra.push(titleNote)
         }
