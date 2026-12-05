@@ -5,6 +5,11 @@
 //      and the BRIEFING (company facts, hard lines, what is waiting on Mario, the last 48 hours, live app
 //      versions) is put into the chat's instructions.
 //   2. RECORDER: every message from Mario, every final reply and every app release is sent to the Brain.
+//   3. COMPACTION (5 Dec 2026, Mario, audit item 11): when the chat is compacted the summary is told what to
+//      keep (open work, Mario's decisions, approvals, versions, figures with their source), and the next
+//      message carries a reminder to re-read figures and ask again for approvals given before it.
+//   4. USAGE (5 Dec 2026, Mario, audit item 10): the chat's cost, context fill and the weekly plan reading go
+//      to the Brain at the end of a turn, by code, so the Usage page no longer depends on a wrap.
 // Calls go through the chat's own Heru Brain connector ($.mcp.call), so there are no keys in this file.
 // Every call is wrapped and timed: a slow or missing Brain never holds up or breaks a chat.
 import type { EngineInterface, Register } from 'claude-code'
@@ -23,6 +28,25 @@ let isRegistered = false
 let isBriefingHandedOver = false
 let titleNote = ''
 let isBriefingInInstructions = false
+
+// Compaction: how many times this chat has been compacted, and the note owed to the next message.
+let compactions = 0
+let compactNote = ''
+const KEEP = [
+  'HERU: the summary must keep, in Mario\'s own words where they are short:',
+  '(1) what Mario asked for in this chat, and what is still not done;',
+  '(2) every decision and every correction Mario gave;',
+  '(3) anything waiting on Mario;',
+  '(4) each yes Mario gave for a money move, QuickBooks change, ShiftLog approve, delete, email or message send, or app release, each marked "given before compaction: ask Mario again before acting on it";',
+  '(5) app names with their live version numbers, board, bug and proposal numbers, file paths and branch names;',
+  '(6) exact figures only together with where each was read. Leave out any figure that has no source.',
+].join(' ')
+
+// Usage: sent at most every 10 minutes, or sooner when the cost has moved by half a dollar.
+let lastUsageAt = 0
+let lastUsageUsd = -1
+let lastWeeklyPct = -1
+const USAGE_EVERY_MS = 10 * 60 * 1000
 
 const DEBUG_PATH = '/tmp/heru-brain-debug.log'
 let debugText = ''
@@ -139,6 +163,36 @@ async function identify($: EngineInterface): Promise<void> {
 
 // The briefing: asked for as early as the session allows, and again at the first message if the Brain
 // connector was not ready yet.
+// The cost is the engine's own estimate (what /cost shows), not a bill. The weekly reading is the account's
+// seven-day window as the last API response reported it, sent in the shape the Brain already reads.
+async function reportUsage($: EngineInterface): Promise<void> {
+  try {
+    const usage = await $.session.usage()
+    const usd = usage.cost?.usd
+    const weekly = usage.rateLimits.find(limit => limit.kind === 'seven_day')
+    if (usd === undefined && weekly === undefined) return
+    const now = await $.clock.now()
+    const isDue = lastUsageAt === 0 || now - lastUsageAt >= USAGE_EVERY_MS || (usd !== undefined && usd - lastUsageUsd >= 0.5)
+    if (!isDue) return
+    const isNewWeekly = weekly !== undefined && weekly.resetsAt !== undefined && weekly.percentUsed !== lastWeeklyPct
+    const reply = await brain($, 'brain_usage_report', {
+      session_id: remoteId || localId,
+      title,
+      source: 'heru-brain mod',
+      ...(usd !== undefined ? { cost_usd: Math.round(usd * 10000) / 10000 } : {}),
+      ...(usage.context.tokens !== undefined ? { context_used: usage.context.tokens } : {}),
+      context_max: usage.context.window,
+      ...(isNewWeekly ? { get_usage: { plan: { windows: [{ label: 'Weekly · all models', percentUsed: weekly.percentUsed, resetsAt: weekly.resetsAt }] } } } : {}),
+    }, 8000)
+    if (reply === null) return
+    lastUsageAt = now
+    if (usd !== undefined) lastUsageUsd = usd
+    if (isNewWeekly) lastWeeklyPct = weekly.percentUsed
+  } catch {
+    // the chat carries on
+  }
+}
+
 async function fetchBriefing($: EngineInterface): Promise<void> {
   if (briefing) return
   const brief = await brain($, 'brain_brief', { client: 'heru-brain mod' })
@@ -188,7 +242,7 @@ export const register: Register = on => {
       await identify($)
       await fetchBriefing($)
     } catch { /* the chat carries on */ }
-    await dbg($, `session.start heru-brain 0.1.7 brain=${brainName} remote=${remoteName} id=${remoteId} briefing=${briefing.length}`)
+    await dbg($, `session.start heru-brain 0.1.8 brain=${brainName} remote=${remoteName} id=${remoteId} briefing=${briefing.length}`)
     return next(e)
   })
 
@@ -222,6 +276,10 @@ export const register: Register = on => {
       isBriefingHandedOver = true
       extra.push(briefing)
     }
+    if (compactNote) {
+      extra.push(compactNote)
+      compactNote = ''
+    }
     await record($, isHuman ? 'user' : 'tool', e.text, { origin: e.origin.kind })
     return extra.length > 0 ? next({ ...e, context: [...(e.context ?? []), ...extra] }) : next(e)
   }).catch(($, e, next) => next(e))
@@ -239,8 +297,22 @@ export const register: Register = on => {
     const done = await next(e)
     await dbg($, `turn.complete agent=${String(e.agentId)} reason=${e.reason} answer=${e.answer.length}`)
     if (e.agentId === undefined && e.reason === 'answer' && e.answer) await record($, 'assistant', e.answer)
+    if (e.agentId === undefined) await reportUsage($)
     return done
   })
+
+  // Main conversation only: a helper's own compaction is left alone.
+  on('session.compact', async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const done = await next({ ...e, instructions: e.instructions ? `${e.instructions}\n\n${KEEP}` : KEEP })
+    if (done.skip === undefined && e.trigger !== 'precompute') {
+      compactions += 1
+      compactNote = `THIS CHAT WAS COMPACTED (${compactions === 1 ? 'once' : `${compactions} times`}): the earlier messages are now a summary. Before acting on anything from before it: re-read every exact figure from its source, and ask Mario again for any approval he gave earlier (money, QuickBooks, ShiftLog approve, deletes, sends, releases). Do not act on the summary's word for those.${compactions >= 2 ? ' This chat has now been compacted more than once: finish the step in hand, then tell Mario in one line that it is time to wrap and carry on in a fresh chat.' : ''}`
+      await dbg($, `session.compact trigger=${e.trigger} count=${compactions} before=${String(done.tokensBefore)} after=${String(done.tokensAfter)}`)
+      await record($, 'tool', `Chat compacted (${compactions}), trigger ${e.trigger}.`, { tokens_before: done.tokensBefore, tokens_after: done.tokensAfter })
+    }
+    return done
+  }).catch(($, e, next) => next(e))
 
   on('tool.call', { tool: 'mcp__Hatchable__deploy' }, async ($, e, next) => {
     const ran = await next(e)
