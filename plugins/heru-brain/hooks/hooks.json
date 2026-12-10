@@ -1,1 +1,16 @@
-{ "modules": ["./register.ts"] }
+{
+  "modules": ["./register.ts"],
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/stop-check.py\"; [ -f \"$f\" ] || exit 0; python3 -I \"$f\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
