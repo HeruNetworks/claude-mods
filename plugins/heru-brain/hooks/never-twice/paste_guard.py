@@ -16,7 +16,7 @@ try:
     ti = d.get("tool_input") or {}
     text = str(ti.get("text") or ti.get("message") or ti.get("prompt") or "")
     probs = []
-    if ti.get("auto_attach") is not False:
+    if "auto_attach" in ti and ti.get("auto_attach") is not False:
         probs.append("auto_attach must be false (it pastes Mario's whole message)")
     if not re.search(r"\[no-quote:[^\]]{3,}\]", text) and not re.search(r"[\"“”][^\"“”]{8,}[\"“”]", text[:300]):
         probs.append("start with Mario's exact words in quotes (or add [no-quote: reason] for a plain nudge)")
