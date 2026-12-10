@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stop hook: the number one rule loop. If the final reply admits a mistake ("my mistake", "I was wrong", "I got that wrong", "my error", "slip-up") and this turn did not append to slip-ups-register.md, block ONCE and say: log it,
+"""Stop hook: the number one rule loop. If the final reply admits a mistake ("my mistake", "I was wrong", "I got that wrong", "my error", "my slip-up") and this turn did not append to slip-ups-register.md, block ONCE and say: log it,
 find the cause, build or propose the fix that stops it recurring, show Mario. Fails open on any error. Blocks once per turn."""
 import json, sys, re
 try:
@@ -20,7 +20,7 @@ try:
     msg = re.sub(r"```.*?```", "", msg, flags=re.S)
     msg = re.sub(r"(?im)^\s*(>.*|subject:.*|greetings,?\s*$)", "", msg)
     msg = re.split(r"(?im)^\s*(?:subject:|greetings\b)", msg)[0]
-    if not re.search(r"my mistake|i was wrong|i got that wrong|my error|slip-?up", msg, re.I):
+    if not re.search(r"my mistake|i was wrong|i got that wrong|my error|my slip-?up", msg, re.I):
         sys.exit(0)
     # turn = after last real user message
     start = 0

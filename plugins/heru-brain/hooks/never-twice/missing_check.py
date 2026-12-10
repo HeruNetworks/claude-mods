@@ -37,6 +37,8 @@ def sources_run(names):
 def main():
     try:
         data = json.load(sys.stdin)
+        if data.get("stop_hook_active"):
+            return 0  # block once only
         path = data.get("transcript_path")
         rows = [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
     except Exception:

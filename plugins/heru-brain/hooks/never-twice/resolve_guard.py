@@ -22,7 +22,6 @@ try:
     read=set()
     for name,inp in _turn.calls(T):
         if name.endswith("read_thread") and inp.get("thread_id"): read.add(str(inp["thread_id"]))
-        if name.endswith("read_messages_by_id"): read.update(str(x) for x in inp.get("message_ids",[]))
     if tid in read: log("ok "+tid); sys.exit(0)
     log("BLOCK "+tid)
     print(json.dumps({"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":
