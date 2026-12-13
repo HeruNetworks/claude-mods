@@ -14,7 +14,8 @@ except Exception:
 
 CLAIM = re.compile(
     r"(£\s?\d|\b(?:already paid|has been paid|have been paid|was paid|is paid|are paid|not paid|unpaid|marked paid"
-    r"|has been sent|was sent|already sent|not sent|has been filed|was filed|is filed|MISSING)\b)", re.I)
+    r"|has been sent|was sent|already sent|not sent|has been filed|was filed|is filed)\b)", re.I)
+MISS = re.compile(r"\bMISSING\b")
 OK = re.compile(r"\bChecked\s*:|\bUNCHECKED\b|\bNot checked\b", re.I)
 
 try:
@@ -46,7 +47,7 @@ try:
     reply = "\n".join(texts)
     if len(reply) < 60 or OK.search(reply):
         sys.exit(0)
-    m = CLAIM.search(reply)
+    m = CLAIM.search(reply) or MISS.search(reply)
     if not m:
         sys.exit(0)
     glog("checked-line", "BLOCK", m.group(0))

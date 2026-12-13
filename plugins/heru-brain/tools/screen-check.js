@@ -2,7 +2,7 @@
 /* Screen check (Mario, 5 Dec 2026): every UI change is looked at on a PHONE, an IPAD and a COMPUTER before it is released.
    Loads a screen read-only at 412x915, 820x1180 and 1280x860, takes a screenshot of each, and fails on a console error, a page error,
    a 5xx answer, raw SQL or error text on screen, or a page wider than the screen (sideways scroll).
-   On a pass it writes /tmp/heru-screen-check.json, which the deploy hook (.claude/hooks/screen-check.py) looks for.
+   On a pass it writes /tmp/heru-screen-check.json, which the deploy hook (hooks/release/screen-check.py in this plugin) looks for.
    Look only: --click is for navigation (tabs, rows). A click on a button whose text says Approve, Pay, Send, Save, Delete, Mark, Submit, Query is refused.
    Preview a draft: add --override /new/office.js=./office-draft.js (any number).
    Use:  node tools/screen-check.js --app shiftlog --url https://www.shiftlog.uk/new/ --state state.json --click '[data-act="o:tab"][data-v="ts"]' --out ./shots

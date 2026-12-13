@@ -26,7 +26,9 @@ def check(txt):
     links=LINK.findall(txt)
     chatb=[l for l in lines if re.match(r'\s*([-*•|]|\d+[.)])\s*',l) and re.search(r'\b(chats?|threads?)\b',l,re.I)]
     head=bool(re.match(r'\s*[*#_ ]*(needs you|waiting on you)',txt,re.I))
-    if not (head or len(links)>=2 or len(chatb)>=2): return []
+    bul=[l for l in lines if re.match(r'\s*([-*•|]|\d+[.)])\s+',l)]
+    head=head and len(bul)>=2  # a one-line question that opens 'Waiting on you' is not a list
+    if not (head or len(links)>=2): return []
     errs=[]; snap=None; glog('list-guard','checked')
     try:
         if os.path.exists(SNAP):
@@ -46,7 +48,7 @@ def check(txt):
             rest=LINK.sub('',ln)
             act=re.split(r'\s[-–—]\s|Do:|\|',rest,maxsplit=1)[-1] if re.search(r'\s[-–—]\s|Do:|\|',rest) else ''
             if (head or re.match(r'\s*([-*•|]|\d+[.)])\s*',ln)) and len(re.findall(r'[A-Za-z]{2,}',act))<3: errs.append('no "what Mario does there": '+ln.strip()[:70])
-    for b in chatb:
+    for b in (chatb if head else []):
         if not LINK.search(b): errs.append('chat named with no link: '+b.strip()[:70])
     if head:
         if snap is not None:
