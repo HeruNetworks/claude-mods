@@ -16,29 +16,35 @@ try:
     lines = []
     if tp:
         for l in open(tp, encoding="utf-8"):
-            try: lines.append(json.loads(l))
+            try:
+                row = json.loads(l)
+                if isinstance(row, dict): lines.append(row)
             except Exception: pass
     if not msg:
         for o in reversed(lines):
             if o.get("type") == "assistant":
                 c = o.get("message", {}).get("content", [])
                 msg = " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text"); break
-    # P2: also read what was POSTED to Mario this turn (post_message / post_widget), not only typed text
-    start0 = 0
+    # one turn boundary for everything: the last real user row (a wake counts; hook notes and tool results do not)
+    def synthetic(t):
+        t = t.lstrip()
+        return t.startswith(("<task-notification", "Stop hook")) or (t.startswith("<system-reminder") and "<wake" not in t)
+    start = 0
     for i, o in enumerate(lines):
-        if o.get("type") == "user":
+        if isinstance(o, dict) and o.get("type") == "user" and not o.get("isMeta") and not o.get("isSidechain"):
             c = o.get("message", {}).get("content")
             txt = c if isinstance(c, str) else " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text") if isinstance(c, list) else ""
-            if txt and not (isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c)):
-                start0 = i
+            if txt and not synthetic(txt) and not (isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c)):
+                start = i
+    turn = [o for o in lines[start:] if isinstance(o, dict) and o.get("type") == "assistant"]
+    # P2: what was POSTED to Mario this turn (post_message text only; cards and drafted emails are not admissions)
     posted = []
-    for o in lines[start0:]:
-        if o.get("type") == "assistant":
-            for b in o.get("message", {}).get("content", []) or []:
-                if isinstance(b, dict) and b.get("type") == "tool_use" and str(b.get("name", "")).endswith(("__post_message", "__post_widget")):
-                    inp = b.get("input") or {}
-                    posted.append(str(inp.get("text") or json.dumps(inp, ensure_ascii=False)))
-    posted = "\n".join(posted)
+    for o in turn:
+        for b in o.get("message", {}).get("content", []) or []:
+            if isinstance(b, dict) and b.get("type") == "tool_use" and str(b.get("name", "")).endswith("__post_message"):
+                posted.append(str((b.get("input") or {}).get("text") or ""))
+    posted = re.sub(r"```.*?```", "", "\n".join(posted), flags=re.S)
+    posted = re.sub(r"(?im)^\s*>.*$", "", posted)
     msg = re.sub(r"```.*?```", "", msg, flags=re.S)
     msg = re.sub(r"(?im)^\s*(>.*|subject:.*|greetings,?\s*$)", "", msg)
     msg = re.split(r"(?im)^\s*(?:subject:|greetings\b)", msg)[0]
@@ -46,22 +52,15 @@ try:
     said = re.search(PAT, msg, re.I) or re.search(PAT, posted, re.I)
     if not said:
         sys.exit(0)
-    # turn = after last real user message
-    start = 0
-    for i, o in enumerate(lines):
-        if o.get("type") == "user":
-            c = o.get("message", {}).get("content")
-            txt = c if isinstance(c, str) else " ".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text") if isinstance(c, list) else ""
-            if txt and not txt.lstrip().startswith(("<system-reminder", "<task-notification", "Stop hook")) and not (isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c)):
-                start = i
     logged = False  # a real write to the register this turn, or a brain_slip call
-    for o in lines[start:]:
-        if o.get("type") != "assistant": continue
+    for o in turn:
         for b in o.get("message", {}).get("content", []) or []:
             if not (isinstance(b, dict) and b.get("type") == "tool_use"): continue
-            n = str(b.get("name", "")); inp = json.dumps(b.get("input") or {})
+            n = str(b.get("name", "")); ti = b.get("input") or {}
             if n.endswith("__brain_slip"): logged = True
-            if "slip-ups-register" in inp and (n in ("Edit", "Write") or (n == "Bash" and re.search(r">>|tee -a", inp))): logged = True
+            if n in ("Edit", "Write") and "slip-ups-register" in str(ti.get("file_path", "")): logged = True
+            cmd = str(ti.get("command", "")) if n == "Bash" else ""
+            if re.search(r"(>>\s*\S*slip-ups-register|tee\s+(-a|--append)\s+\S*slip-ups-register)", cmd) or ("slip-ups-register" in cmd and re.search(r"open\([^)]*['\"]a['\"]|sed\s+-i", cmd)): logged = True
     if logged:
         glog("apology-check", "allow", "register written"); sys.exit(0)
     glog("apology-check", "BLOCK", said.group(0))

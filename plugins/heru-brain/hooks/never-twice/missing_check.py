@@ -23,14 +23,15 @@ def posted_text(name, inp):
 CODEISH = re.compile(r"\.(?:js|ts|py|json|html|css|sh|md)\b|\b(?:404|function|import|module|selector|column|table|console|build|test|script|hook|variable|file path|endpoint|route)\b", re.I)
 def claim_in(text):
     """A claim counts unless it is plainly about code (a file, a 404, a test). MISSING in capitals always counts."""
+    if re.search(r"\bMISSING\b", text or ""):
+        return "MISSING"
     for m in CLAIM.finditer(text or ""):
-        if m.group(0) == "MISSING" or not CODEISH.search(text[max(0, m.start() - 80):m.end() + 80]):
+        if not CODEISH.search(text[max(0, m.start() - 80):m.end() + 80]):
             return m.group(0)
     return ""
 
 CLAIM = re.compile(
-    r"\bMISSING\b"
-    r"|\b(?:is|are|was|were|still|currently)\s+missing\b"
+    r"\b(?:is|are|was|were|still|currently)\s+missing\b"
     r"|\bnot\s+(?:been\s+)?(?:received|found|in\s+(?:the\s+)?(?:brain|gmail|drive|shiftlog))\b"
     r"|\b(?:haven'?t|hasn'?t|have\s+not|has\s+not|didn'?t|did\s+not)\s+(?:received|found|seen|had)\b"
     r"|\b(?:can'?t|cannot|couldn'?t|could\s+not|unable\s+to)\s+find\b"
@@ -65,7 +66,7 @@ def main():
     # last real user message = start of this turn
     start = 0
     for i, r in enumerate(rows):
-        if r.get("type") == "user":
+        if isinstance(r, dict) and r.get("type") == "user":
             c = (r.get("message") or {}).get("content")
             if isinstance(c, str) or (isinstance(c, list) and any(b.get("type") == "text" for b in c if isinstance(b, dict))):
                 if not r.get("isMeta") and not r.get("isSidechain"):
@@ -73,7 +74,7 @@ def main():
     turn = rows[start + 1:]
     names, final, posts = [], "", []
     for r in turn:
-        if r.get("type") != "assistant":
+        if not isinstance(r, dict) or r.get("type") != "assistant":
             continue
         c = (r.get("message") or {}).get("content") or []
         text = "".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
@@ -84,7 +85,7 @@ def main():
         if text.strip():
             final = text  # last assistant text = the final reply
     # also allow data["last_assistant_message"] if present
-    final = data.get("last_assistant_message") or final
+    final = str(data.get("last_assistant_message") or final or "")
     final = "\n".join([x for x in posts if x] + [final or ""])  # what Mario sees, plus typed text
     hit = claim_in(final)
     if not hit or DISCLOSE.search(final):
@@ -103,4 +104,8 @@ def main():
     return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception:
+        code = 0  # fail open
+    sys.exit(code or 0)

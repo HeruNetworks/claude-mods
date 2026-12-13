@@ -36,7 +36,7 @@ try:
             if not isinstance(msg, dict):
                 continue
             c = msg.get("content")
-            if msg.get("role") == "user":
+            if msg.get("role") == "user" and not ev.get("isMeta") and not ev.get("isSidechain"):
                 real = isinstance(c, str) or (isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "text" for b in c))
                 if real:
                     texts = []
@@ -50,7 +50,13 @@ try:
     reply = "\n".join(texts)
     if len(reply) < 60 or OK.search(reply):
         sys.exit(0)
-    m = CLAIM.search(reply) or MISS.search(reply)
+    m = MISS.search(reply)
+    for x in ([] if m else CLAIM.finditer(reply)):
+        # "sent" / "filed" only count next to a business thing, so "the request was sent" in a build note passes
+        if re.search(r"sent|filed", x.group(0), re.I) and not re.search(r"\b(e-?mails?|invoices?|messages?|drafts?|reminders?|returns?|VAT|CIS|payments?|timesheets?|statements?|remittances?)\b", reply[max(0, x.start() - 70):x.end() + 40], re.I):
+            continue
+        m = x
+        break
     if not m:
         sys.exit(0)
     glog("checked-line", "BLOCK", m.group(0))
