@@ -41,3 +41,5 @@ The plugin also loads these guards in every chat (they fail open on any error; e
 - **release gates** (0.3.0): a deploy needs a one-line description, and a passed phone, iPad and computer screen check in the last 90 minutes (`tools/screen-check.js`) or "NO UI: reason" in the description.
 
 From 0.3.0 every one of these writes its decisions to `slip-ups/guards.log` in the project files, so a guard with no lines can be seen to be dead. Chats opened inside the Command-Center, Cable-Log or Shift-Log folders also load the older repo copies, so a block there can show twice.
+
+From 0.3.0 the apology check, missing-claim check and checked line also read what the chat POSTED (post_message / post_widget), which is what Mario sees in project chats, not only typed text. The missing-claim check skips claims that are plainly about code (a file, a 404, a test); MISSING in capitals always counts. These three run at the end of a turn, so they catch a bad post after it went out and make the chat correct it in the same turn.

@@ -8,6 +8,25 @@ Escape hatch (honest disclosure): a reply containing a line "NOT SEARCHED: <sour
 Fails open: any error in this script lets the reply through.
 """
 import json, re, sys
+import os as _o, sys as _s
+_s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))
+try:
+    from _glog import glog
+except Exception:
+    def glog(*a, **k): pass
+def posted_text(name, inp):
+    """Text Mario actually sees: what a post_message / post_widget call sends."""
+    if not str(name).endswith(("__post_message", "__post_widget")) or not isinstance(inp, dict):
+        return ""
+    t = inp.get("text")
+    return t if isinstance(t, str) and t else json.dumps(inp, ensure_ascii=False)
+CODEISH = re.compile(r"\.(?:js|ts|py|json|html|css|sh|md)\b|\b(?:404|function|import|module|selector|column|table|console|build|test|script|hook|variable|file path|endpoint|route)\b", re.I)
+def claim_in(text):
+    """A claim counts unless it is plainly about code (a file, a 404, a test). MISSING in capitals always counts."""
+    for m in CLAIM.finditer(text or ""):
+        if m.group(0) == "MISSING" or not CODEISH.search(text[max(0, m.start() - 80):m.end() + 80]):
+            return m.group(0)
+    return ""
 
 CLAIM = re.compile(
     r"\bMISSING\b"
@@ -52,7 +71,7 @@ def main():
                 if not r.get("isMeta") and not r.get("isSidechain"):
                     start = i
     turn = rows[start + 1:]
-    names, final = [], ""
+    names, final, posts = [], "", []
     for r in turn:
         if r.get("type") != "assistant":
             continue
@@ -61,15 +80,20 @@ def main():
         for b in c:
             if isinstance(b, dict) and b.get("type") == "tool_use":
                 names.append(b.get("name", ""))
+                posts.append(posted_text(b.get("name", ""), b.get("input")))
         if text.strip():
             final = text  # last assistant text = the final reply
     # also allow data["last_assistant_message"] if present
     final = data.get("last_assistant_message") or final
-    if not final or not CLAIM.search(final) or DISCLOSE.search(final):
+    final = "\n".join([x for x in posts if x] + [final or ""])  # what Mario sees, plus typed text
+    hit = claim_in(final)
+    if not hit or DISCLOSE.search(final):
         return 0
     missing = [s for s in ("Gmail", "ShiftLog", "Drive", "Brain") if s not in sources_run(names)]
     if not missing:
+        glog("missing-check", "allow", "searched all four")
         return 0
+    glog("missing-check", "BLOCK", hit)
     reason = ("MISSING-CLAIM CHECK: your reply says something is missing / not received / not found, "
               "but this turn did not search: " + ", ".join(missing) + ". "
               "Search those now (Gmail search_threads, ShiftLog sl_* tools, Drive search_files, brain_search) "

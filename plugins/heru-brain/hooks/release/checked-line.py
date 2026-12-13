@@ -44,6 +44,9 @@ try:
                 for b in c:
                     if isinstance(b, dict) and b.get("type") == "text":
                         texts.append(str(b.get("text") or ""))
+                    elif isinstance(b, dict) and b.get("type") == "tool_use" and str(b.get("name") or "").endswith(("__post_message", "__post_widget")):
+                        inp = b.get("input") if isinstance(b.get("input"), dict) else {}
+                        texts.append(str(inp.get("text") or json.dumps(inp, ensure_ascii=False)))  # P2: what Mario sees
     reply = "\n".join(texts)
     if len(reply) < 60 or OK.search(reply):
         sys.exit(0)
