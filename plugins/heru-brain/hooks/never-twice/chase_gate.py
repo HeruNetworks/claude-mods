@@ -29,6 +29,21 @@ def texts(inp):
     walk(inp)
     return "\n".join(out)
 
+# Mario 15 Dec 05:14: a chat asked Floyd which days and site he worked when Mario had already said. A question to a person about
+# days / site / hours / money must list what was searched for that person's latest status, and what each source returned.
+ASKQ = re.compile(r"\b(?:which|what|how many|how much|when did|what time|can you (?:tell|confirm)|could you (?:tell|confirm)|please (?:tell|confirm))\b[^.?\n]{0,50}\b(?:days?|sites?|hours?|amounts?|rate|dates?|times?|pay|paid|owed|invoice|worked|start(?:ed)?|finish(?:ed)?|week)\b", re.I)
+SRC = {"Mario": r"Mario(?:'s)?\s+(?:messages?|words|said)|Mario said|thread", "Gmail": r"Gmail|e-?mail", "Brain": r"Brain", "ShiftLog": r"ShiftLog",
+       "Post Log": r"Post Log", "Drive": r"Drive"}
+def searched_line_ok(txt):
+    m = re.search(r"(?:^|\n)[\W_]*Searched\s*:([^\n]{20,})", re.sub(r"[*_]", "", txt))
+    if not m:
+        return False
+    body, got = m.group(1), 0
+    for rx in SRC.values():
+        mm = re.search(r"(?:%s)\s*[:\-–—(=]\s*\S{3,}|(?:%s)[^;,\n]{0,15}\b(?:returned|showed|found|nothing|none|says?|said)\b" % (rx, rx), body, re.I)
+        got += bool(mm)
+    return got >= 3
+
 def main():
     d = json.load(sys.stdin)
     tool = str(d.get("tool_name") or "")
@@ -40,6 +55,20 @@ def main():
     txt = texts(ti)
     clean = re.sub(r"[*_]", "", txt)
     plain = re.sub(r"`[^`]*`|^>.*$", "", txt, flags=re.M)  # quoting a past message or code is not a chase
+    ask = ASKQ.search(plain) if re.search(r"\?|please|can you|could you", plain, re.I) else None
+    if ask and not CHASE.search(plain):
+        L0 = C.load(d.get("transcript_path") or "")
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from missing_check import sources_run
+        ran = sources_run([n for n, _ in C.calls(C.turn(L0))])
+        if searched_line_ok(txt) and len(ran) >= 3:
+            glog("chase-gate", "allow", "ask: searched line + %d searches" % len(ran)); return
+        n = C.refusals("askgate", str(d.get("session_id") or "") + "t%d" % C.turn_id(L0), add=True)
+        if n > 2:
+            glog("chase-gate", "allow-after-2", "ask " + ask.group(0)[:40]); return
+        glog("chase-gate", "BLOCK", "question to a person ('%s') with no Searched line" % ask.group(0)[:40])
+        C.deny("ASK GATE: this asks someone a question about days, site, hours or money ('%s'). Number one rule: never ask what you can look up. First search Mario's earlier messages, Gmail (both mailboxes), the Brain and ShiftLog for that person's latest status (this turn ran searches of: %s). Then add one line: 'Searched: Mario's messages: <what he said>; Gmail: <what it returned>; Brain: <...>; ShiftLog: <...>' with at least three sources. Drop the question if any of them already answers it." % (ask.group(0)[:60], ", ".join(sorted(ran)) or "none"))
+        return
     if not CHASE.search(plain):
         return
     if LATEST.search(clean) and CONFIRMS.search(clean):

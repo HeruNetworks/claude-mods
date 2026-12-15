@@ -164,6 +164,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__message_coordinator|mcp__hearthbot__message_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/fact_source.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [

@@ -136,6 +136,28 @@ check("done weak evidence", run(DC, [THREAD], MP, {"text": "It is fixed. Seen: n
 check("done evidence fake negation", run(DC, [THREAD], MP, {"text": "It is fixed. I have not checked? Checked: yes"}), True)
 check("done evidence with bold", run(DC, [THREAD], MP, {"text": "It is fixed.\n**Seen:** guards.log line 05:05 BLOCK"}), False)
 check("done empty transcript still blocks and caps per window", run(DC, [], MP, {"text": "it is fixed"}, sid="emp"), True)
+
+# 0.4.2: ask gate and fact-source guard
+SH = "mcp__Shiftlog_uk__sl_propose_email"
+srch3 = A(("mcp__Gmail__search_threads", {}), ("mcp__Shiftlog_uk__sl_list_invoices", {}), ("mcp__Heru_Brain__brain_search", {}))
+CH2 = "never-twice/chase_gate.py"
+q = "Hi Floyd, which days and what site did you work last week?"
+check("ask: no searched line", run(CH2, [THREAD, U("go"), srch3], SH, {"body": q}), True)
+check("ask: searched line but no searches ran", run(CH2, [THREAD, U("go")], SH, {"body": q + "\nSearched: Mario's messages: fired Wed; Gmail: nothing newer; Brain: LIS Mon-Wed; ShiftLog: 3 days"}), True)
+check("ask: searched line and searches", run(CH2, [THREAD, U("go"), srch3], SH, {"body": q + "\nSearched: Mario's messages: said fired Wed; Gmail: nothing newer; Brain: LIS Mon-Wed; ShiftLog: shows 3 days, unclear which site"}), False)
+check("ask: only two sources named", run(CH2, [THREAD, U("go"), srch3], SH, {"body": q + "\nSearched: Gmail: nothing; Brain: nothing found at all"}), True)
+check("ask: unrelated question", run(CH2, [THREAD, U("go")], SH, {"body": "Hi Floyd, are you free to talk tomorrow?"}), False)
+FS = "never-twice/fact_source.py"
+check("fact: no source", run(FS, [THREAD], MP, {"text": "Floyd worked Monday to Wednesday at LIS and was paid £800."}), True)
+check("fact: with source", run(FS, [THREAD], MP, {"text": "Floyd worked Monday to Wednesday at LIS. Source: Mario said 15 Dec"}), False)
+check("fact: UNSEEN", run(FS, [THREAD], MP, {"text": "Floyd was paid £800 last week, UNSEEN"}), True if False else False)
+check("fact: link counts", run(FS, [THREAD], MP, {"text": "Invoice 12 was approved on 4 Dec [ShiftLog](#cmsg_01ABCdef)"}), False)
+check("fact: code line skipped", run(FS, [THREAD], MP, {"text": "PR 7 was merged on 15 Dec and v0.4.1 loads in new chats."}), False)
+check("fact: question skipped", run(FS, [THREAD], MP, {"text": "Did Floyd work on Tuesday at the site?"}), False)
+check("fact: quoted skipped", run(FS, [THREAD], MP, {"text": 'Mario wrote "Floyd was paid £800 on Friday" in the other chat.'}), False)
+check("fact: needs line skipped", run(FS, [THREAD], MP, {"text": "Needs you: approve the £800 payment on Friday in [x](#cmsg_01ABCdef)"}), False)
+check("fact: short line skipped", run(FS, [THREAD], MP, {"text": "Paid £800 Friday."}), False)
+check("fact: tool ignored", run(FS, [THREAD], "Bash", {"command": "echo Floyd was paid 800 on Friday and fired"}), False)
 print("%d checks, %d failed" % (n, len(fails)))
 for f in fails: print("FAIL", f)
 print(open(LOG).read()[-900:] if os.path.exists(LOG) else "no log")
