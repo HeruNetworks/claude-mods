@@ -55,7 +55,7 @@ def main():
         kind = classify(last_line(ti.get("text")))
         if kind:
             glog("final-line", "allow", kind); return
-        n = C.refusals("finalline", sid, add=True)
+        n = C.refusals("finalline", sid + "t%d" % C.turn_id(L), add=True)
         if n > 2:
             glog("final-line", "allow-after-2", "pre"); return
         glog("final-line", "BLOCK", "pre: last line is '%s'" % last_line(ti.get("text"))[:50])
@@ -84,7 +84,7 @@ def main():
         problem = "you said you are waiting but set no dated wait this turn. Set one (send_later) or use one of the other two lines."
     if not problem:
         glog("final-line", "allow", kind); return
-    n = C.refusals("finalline", sid, add=True)
+    n = C.refusals("finalline", sid + "t%d" % C.turn_id(L), add=True)
     if n > 2:
         glog("final-line", "allow-after-2", "stop"); return
     glog("final-line", "BLOCK", "stop: " + problem[:50])

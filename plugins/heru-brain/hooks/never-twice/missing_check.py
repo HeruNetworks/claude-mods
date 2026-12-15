@@ -103,7 +103,32 @@ def main():
     print(json.dumps({"decision": "block", "reason": reason}))
     return 0
 
+def pre():
+    """PreToolUse on post_message / post_widget: the same check BEFORE Mario sees the post (the Stop version only fires after)."""
+    import _common as C
+    d = json.load(sys.stdin)
+    text = posted_text(d.get("tool_name"), d.get("tool_input"))
+    if not text:
+        return
+    hit = claim_in(text)
+    if not hit or DISCLOSE.search(text):
+        return
+    L = C.load(d.get("transcript_path") or "")
+    missing = [x for x in ("Gmail", "ShiftLog", "Drive", "Brain") if x not in sources_run([n for n, _ in C.calls(C.turn(L))])]
+    if not missing:
+        glog("missing-check", "allow", "pre: searched all four"); return
+    if C.refusals("missingpre", str(d.get("session_id") or "") + "t%d" % C.turn_id(L), add=True) > 2:
+        glog("missing-check", "allow-after-2", "pre " + hit); return
+    glog("missing-check", "BLOCK", "pre " + hit)
+    C.deny("MISSING-CLAIM CHECK: this post says something is missing / not found ('%s') but this turn did not search: %s. Search them (Gmail, ShiftLog, Drive, brain_search) and say what each returned, or add a line 'NOT SEARCHED: <source> (<why>)'." % (hit, ", ".join(missing)))
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "pre":
+        try:
+            pre()
+        except Exception:
+            pass
+        sys.exit(0)
     try:
         code = main()
     except Exception:

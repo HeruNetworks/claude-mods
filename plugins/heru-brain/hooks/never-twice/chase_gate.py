@@ -44,7 +44,7 @@ def main():
         return
     if LATEST.search(clean) and CONFIRMS.search(clean):
         glog("chase-gate", "allow", "quote present"); return
-    n = C.refusals("chase", str(d.get("session_id") or ""), add=True)
+    n = C.refusals("chase", str(d.get("session_id") or "") + "t%d" % C.turn_id(C.load(d.get("transcript_path") or "")), add=True)
     m = CHASE.search(plain).group(0)
     if n > 2:
         glog("chase-gate", "allow-after-2", m); return

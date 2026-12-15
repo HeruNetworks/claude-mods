@@ -50,6 +50,22 @@ def turn(L):
                 s = i
     return L[s:]
 
+def turn_id(L):
+    """Index where this turn starts: refuse-twice counts are per turn, so a guard keeps working for the whole chat."""
+    if not L:  # no readable transcript: a 2-minute window, so the count cannot pile up for the whole chat
+        import time
+        return int(time.time() // 120)
+    s = 0
+    for i, o in enumerate(L):
+        if o.get("type") == "user":
+            c = (o.get("message") or {}).get("content")
+            if isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c):
+                continue
+            t = _text(c)
+            if t and not t.lstrip().startswith(("<system-reminder", "<task-notification", "Stop hook", "<wake reason=\"project-activity")):
+                s = i
+    return s
+
 def calls(T):
     for o in T:
         if o.get("type") == "assistant":
