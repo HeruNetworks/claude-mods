@@ -98,7 +98,7 @@ if os.path.isfile(shared):
     check("write retry after denied write", run("never-twice/create_only.py", [THREAD, AI("w1", "Write", {"file_path": shared}), RES("w1", True)], "Write", {"file_path": shared}), True)
 check("final needs but resolved", stop((POST, {"text": "ok\nNeeds you: tap yes on [Fix](#cmsg_01ABCdef)"}), ("mcp__hearthbot__set_thread_resolved", {"resolved": True})), True)
 check("final cancelled reminder is no wait", stop((POST, {"text": "ok\nNothing needed from you, waiting on PR until 09:00"}), ("mcp__hearthbot__set_thread_reminder", {"days": 0})), True)
-check("chase bold quote", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": '**Latest from Sam (Gmail 12 Dec 10:30):** "all done, sent" \n**Already confirms:** sent\nplease send the rest'}), False)
+check("chase bold quote", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": '**Latest from Sam (Gmail 12 Dec 10:30):** "all done, sent" \n**Already confirms:** the days were sent\nplease send the rest'}), False)
 check("chase: plain reply to Mario is not gated", run("never-twice/chase_gate.py", [THREAD], "mcp__hearthbot__post_message", {"text": "Needs you: please confirm [x](#cmsg_01ABCdef)"}), False)
 check("chase: card is not gated", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "options_card_display_v0", "text": "still need your yes"}), False)
 print("%d checks, %d failed" % (n, len(fails)))
