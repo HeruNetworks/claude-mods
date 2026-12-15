@@ -127,6 +127,15 @@ check("done blocks again next turn", run(DC, [THREAD, U("a"), U("b")], MP, {"tex
 fx = "/mnt/project-files/test-fixtures/create-only-target.md"
 if os.path.isfile(fx):
     check("write fixture refused", run("never-twice/create_only.py", [THREAD], "Write", {"file_path": fx}), True)
+
+for t in ["Which of these is working best for you?", "He has been working there since May.", "Draft is complete; waiting for your yes.", "All done? Say wrap.", "Lines 4 and 5 are fixed width columns.", "It works on Hatchable's CDN.", "Rule 3 passes through brain_check", "Fix is in the plan, not yet built.", "I tested the idea with Dave.", "Seen: nothing yet, not live"]:
+    check("done no false alarm: " + t[:30], run(DC, [THREAD], MP, {"text": t}), t.startswith("Seen: nothing") and False)
+for t in ["deployed v12", "fixed in v10", "Merged.", "PR merged into main", "All checks pass.", "Deployment succeeded", "The fix has shipped", "I've pushed the fix", "Live at https://x.example", "Fixed!", "Done.", "Tests are green", "Everything works now", "Works on phone now"]:
+    check("done catches: " + t[:30], run(DC, [THREAD], MP, {"text": t}), True)
+check("done weak evidence", run(DC, [THREAD], MP, {"text": "It is fixed. Seen: nothing"}), True)
+check("done evidence fake negation", run(DC, [THREAD], MP, {"text": "It is fixed. I have not checked? Checked: yes"}), True)
+check("done evidence with bold", run(DC, [THREAD], MP, {"text": "It is fixed.\n**Seen:** guards.log line 05:05 BLOCK"}), False)
+check("done empty transcript still blocks and caps per window", run(DC, [], MP, {"text": "it is fixed"}, sid="emp"), True)
 print("%d checks, %d failed" % (n, len(fails)))
 for f in fails: print("FAIL", f)
 print(open(LOG).read()[-900:] if os.path.exists(LOG) else "no log")

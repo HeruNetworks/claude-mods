@@ -16,12 +16,18 @@ except Exception:
     sys.exit(0)
 I = re.I
 CLAIM = re.compile(
-    r"\b(?:is|are|was|were|now|been|got|it'?s|that'?s|all|and)\s+(?:fixed|live|done|deployed|released|merged|working|tested|resolved|built|installed|proven|verified|sorted|completed?)\b"
-    r"|\b(?:i|we)(?:'ve|\s+have)?\s+(?:fixed|deployed|released|merged|built|installed|tested|verified|resolved)\b"
-    r"|\b(?:works|passes|passed)\s*(?:now|again|fine|on)?\b(?!\s+(?:through|by|to))"
-    r"|\b(?:all|everything)\s+(?:done|fixed|working|passing)\b|\bfix(?:es)?\s+(?:is|are)\s+(?:in|live)\b", I)
+    r"\b(?:is|are|was|were|now|it'?s|that'?s|has been|have been|all|and)\s+(?:fixed(?!\s+(?:width|price|rate|term|fee|cost|amount))|live|done|deployed|released|merged|resolved|installed|proven|verified)\b"
+    r"|\b(?:is|are|now|it'?s|that'?s)\s+(?:working|tested|built)\b"
+    r"|\b(?:i|we)(?:'ve|\s+have)?\s+(?:fixed|deployed|released|merged|installed|verified|resolved|pushed|shipped)\b"
+    r"|\bworks\s+(?:now|again|fine|on\s+(?:my\s+|the\s+|your\s+)?(?:phone|iphone|ipad|android|mobile|screen|live))\b"
+    r"|\b(?:all\s+)?(?:tests?|checks?)\s+(?:all\s+)?pass(?:es|ed)?\b|\ball\s+(?:tests|checks)\s+pass\b|\btests?\s+(?:are\s+)?(?:green|passing)\b"
+    r"|\b(?:deployed|released|merged|shipped|fixed)\s+(?:in\s+|to\s+)?v?\d+|\blive\s+at\s+https?://"
+    r"|\b(?:deployment|build)\s+succeeded\b|\b(?:fix|change|pr|update)\s+(?:has\s+)?(?:shipped|merged)\b"
+    r"|\bfix(?:es)?\s+(?:is|are)\s+(?:live|in\s+(?:v?\d+|main|prod|production|place))\b|\bno\s+longer\s+crash\w*"
+    r"|^\W*(?:fixed|done|merged|deployed|released|shipped|live)\W*$", I | re.M)
 NEG = re.compile(r"\b(?:not|n'?t|never|yet to|until|once|when|if|before|unless|whether|to be|will be|would be|should be|can be|must be|needs? to be|no longer|nothing)\b[^.\n]{0,25}$", I)
-EVID = re.compile(r"(?:^|\n)[\W_]*(?:Seen|Checked)\b[\W_]*:|\bUNSEEN\b|\bUNCHECKED\b|\bnot (?:seen|checked|proven|proved|live|verified)\b|\bnot yet (?:live|proven|seen|checked)\b", I)
+AFTER = re.compile(r"[^.\n]{0,30}\b(?:not yet|waiting|when you|once|until|if)\b", I)
+EVID = re.compile(r"^[\W_]*(?:Seen|Checked)\s*:[\W_]*(?!(?:nothing|none|n/a|yes|ok|done)\b)\S{6,}|^[\W_]*Not\s+(?:seen|checked|proven)\b|\bUNSEEN\b|\bUNCHECKED\b", re.M)
 WATCH = re.compile(r"^mcp__hearthbot__(post_message|post_widget|message_coordinator)$")
 
 def text_of(ti):
@@ -34,6 +40,9 @@ def first_claim(text):
     plain = re.sub(r"`[^`]*`|^>.*$|\"[^\"\n]{0,160}\"|“[^”\n]{0,160}”", " ", text, flags=re.M)
     for m in CLAIM.finditer(plain):
         if NEG.search(plain[max(0, m.start() - 40):m.start()]):
+            continue
+        tail = plain[m.end():m.end() + 60]
+        if "?" in re.split(r"[.!\n]", tail)[0] or AFTER.match(tail):
             continue
         return m.group(0)
     return ""

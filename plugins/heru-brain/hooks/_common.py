@@ -52,6 +52,9 @@ def turn(L):
 
 def turn_id(L):
     """Index where this turn starts: refuse-twice counts are per turn, so a guard keeps working for the whole chat."""
+    if not L:  # no readable transcript: a 2-minute window, so the count cannot pile up for the whole chat
+        import time
+        return int(time.time() // 120)
     s = 0
     for i, o in enumerate(L):
         if o.get("type") == "user":
