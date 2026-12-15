@@ -1,0 +1,67 @@
+{
+ "_note": "One list for both routes (Claude hook in Python, Brain tool in JS). Case-insensitive. Edit here only. 'gated' kinds count only with a thing word within 60 characters either side (so site work like 'we can't start until the RAMS is signed' passes).",
+ "cant": [
+  [
+   "cant-do",
+   "\\b(?:i|we|claude|this (?:chat|thread))\\s+(?:can'?t|cannot|can not|couldn'?t|could not|am unable to|was unable to|wasn'?t able to|am not able to|was not able to|won'?t be able to|have no way to)\\b"
+  ],
+  [
+   "cant-verb",
+   "\\b(?:can'?t|cannot|couldn'?t|could not)\\s+(?:be\\s+)?(?:run|opened?|read|get|access|reach(?:ed)?|download(?:ed)?|load(?:ed)?|fetch(?:ed)?|see|seen|view(?:ed)?|use|used|check(?:ed)?|pull(?:ed)?|extract(?:ed)?|connect(?:ed)?)\\b"
+  ],
+  [
+   "unable",
+   "\\b(?:unable|not able) to\\s+(?:open|read|get|access|reach|download|load|fetch|see|view|find|use|sign|log|check|pull|extract|connect)\\b"
+  ],
+  [
+   "no-access",
+   "\\b(?:(?:i|we)\\s+(?:don'?t|do not)\\s+have\\s+(?:access|a way|any way|the (?:tool|access|rights|permission))|no access to)\\b"
+  ],
+  [
+   "not-possible",
+   "\\b(?:not possible|(?:isn'?t|is not|wasn'?t|was not) possible|impossible|not feasible|no way (?:to|of|for me)|there'?s no way|there is no way|nothing i can do|not something i can)\\b"
+  ],
+  [
+   "needs-signup",
+   "\\b(?:needs?|requires?|required|asks? for)\\s+(?:a |an |your |you to |you to do a )?(?:sign[- ]?up|sign[- ]?in|log[- ]?in|login|account|subscription|paywall|password|passkey|2fa|membership|registration|registering|register)\\b"
+  ],
+  [
+   "behind-wall",
+   "\\b(?:behind|locked behind|gated behind|sits behind)\\s+(?:a |an |the )?(?:login|log-in|sign[- ]?up|sign[- ]?in|paywall|account|password)\\b"
+  ],
+  [
+   "only-you",
+   "\\b(?:only you can|you(?:'ll| will)? (?:have|need) to (?:sign|log|open|download|get|do it|do this|fetch|send me))\\b"
+  ],
+  [
+   "get-nothing",
+   "\\b(?:can'?t|cannot|couldn'?t|could not) get (?:anything|nothing|any(?:thing)? (?:out|from))\\b"
+  ],
+  [
+   "not-exist",
+   "\\b(?:doesn'?t|does not|don'?t|do not) exist\\b|\\bno such\\b"
+  ],
+  [
+   "not-there",
+   "\\b(?:isn'?t|is not|aren'?t|are not|wasn'?t|was not|not)\\s+(?:there|available|accessible|reachable|supported|readable|downloadable|in there|on there|in it)\\b|\\bunavailable\\b"
+  ]
+ ],
+ "gated": [
+  "cant-do",
+  "cant-verb",
+  "not-possible",
+  "not-exist",
+  "not-there"
+ ],
+ "thing": "\\b(?:file|pdf|doc|document|page|link|website|url|tool|app|option|feature|button|connector|api|data|record|attachment|download|form|portal|setting|drive|gmail|email|inbox|shiftlog|starling|quickbooks|brain|hatchable|browser|log|invoice|statement|sheet|spreadsheet|folder|server|it|that|this|them)\\b",
+ "conditional": "\\b(?:if|unless|whether|in case)\\b",
+ "_exempt_note": "Checked around each claim: approvals (RED rule, his yes), 'impossible to miss', 'can't see any issues', time-gated availability.",
+ "exempt_around": "\\b(?:your yes|your ok|your okay|your go|approv\\w*|RED item|impossible to miss|can'?t see any (?:issues?|problems?|errors?|faults?|reason))\\b",
+ "time_after": "^\\W{0,3}\\s*(?:until|till|from|before|after|on (?:mon|tue|wed|thu|fri|sat|sun)\\w*|this (?:week|morning|afternoon)|today|tomorrow)\\b",
+ "quote_lead": "\\b(?:said|says|wrote|asked|quote|quoted|you|mario|slip)\\b[^\\n]{0,40}$",
+ "tried": "\\b(?:tried|tries|tested|attempted|i (?:opened|ran|searched|checked|fetched|called|downloaded|read|looked|clicked|loaded|asked)|returned|came back|it said|it says|showed|answered|replied)\\b|\\btried\\s*:",
+ "evidence": "\\d|\"[^\"]{3,}\"|'[^']{3,}'|\\b(?:login page|sign[- ]?in page|sign[- ]?up page|refused|denied|forbidden|timed out|timeout|error|no results|empty|not found)\\b",
+ "not_tried": "NOT TRIED\\s*:\\s*\\S.{24,}",
+ "subject_before": "\\b(?:pdf|file|doc|document|page|link|website|url|portal|form|attachment|download|app|tool|video|article|report|it|that|this)\\b",
+ "_subject_note": "needs-signup and behind-wall count only when a thing is named within 40 characters before (so 'the subcontractor needs an account' passes)."
+}

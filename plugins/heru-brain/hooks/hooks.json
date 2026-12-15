@@ -30,6 +30,16 @@
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/checked-line.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/cant_claim_check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" stop; exit 0",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/final_line.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" stop; exit 0",
+            "timeout": 10
           }
         ]
       }
@@ -76,6 +86,61 @@
           {
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/screen-check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" pre; exit 0",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/release_gate.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__message_coordinator",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/cant_claim_check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" pre; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/final_line.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" pre; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__message_coordinator|mcp__Post_Log__post_send|mcp__Post_Log__post_reply|mcp__Shiftlog_uk__sl_propose_email|mcp__Gmail__create_draft|mcp__Gmail__send_message|mcp__Gmail__reply|mcp__Gmail__update_draft|mcp__Hatchable_MCP__create_draft|mcp__Hatchable_MCP__update_draft",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/chase_gate.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/create_only.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__(write_file|write_files|patch_file|upload_file|delete_file|deploy)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/brief_gate.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
             "timeout": 10
           }
         ]
