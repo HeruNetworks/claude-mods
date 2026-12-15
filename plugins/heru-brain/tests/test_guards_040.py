@@ -156,8 +156,17 @@ check("fact: code line skipped", run(FS, [THREAD], MP, {"text": "PR 7 was merged
 check("fact: question skipped", run(FS, [THREAD], MP, {"text": "Did Floyd work on Tuesday at the site?"}), False)
 check("fact: quoted skipped", run(FS, [THREAD], MP, {"text": 'Mario wrote "Floyd was paid £800 on Friday" in the other chat.'}), False)
 check("fact: needs line skipped", run(FS, [THREAD], MP, {"text": "Needs you: approve the £800 payment on Friday in [x](#cmsg_01ABCdef)"}), False)
-check("fact: short line skipped", run(FS, [THREAD], MP, {"text": "Paid £800 Friday."}), False)
+check("fact: short line now checked", run(FS, [THREAD], MP, {"text": "Floyd is owed £800."}), True)
 check("fact: tool ignored", run(FS, [THREAD], "Bash", {"command": "echo Floyd was paid 800 on Friday and fired"}), False)
+for t in ["I started on the ShiftLog timesheet check and will report back.", "Finished the review of the Cable Log changes.", "Coordinator will start the ZS sweep after the Monday standup.", "Thread was started on Monday by the coordinator."]:
+    check("fact no false alarm: " + t[:30], run(FS, [THREAD], MP, {"text": t}), t.startswith("Thread was") and False)
+for t in ["He is owed 800 pounds for the last two weeks of work.", "Floyd did 8h on 3/12 at the site.", "Floyd has 2 invoices outstanding now.", "Floyd is owed 1,200 for November."]:
+    check("fact catches: " + t[:30], run(FS, [THREAD], MP, {"text": t}), True)
+check("fact card body walked", run(FS, [THREAD], "mcp__hearthbot__post_widget", {"widget": "card", "input": {"rows": ["Floyd was paid £800 on Friday last week"]}}), True)
+check("fact trivial source refused", run(FS, [THREAD], MP, {"text": "Floyd was paid £800 on Friday. Source: trust me"}), True)
+check("ask: time of day question ok", run(CH2, [THREAD, U("go")], SH, {"body": "Hi Floyd, what time are you in tomorrow?"}), False)
+check("ask: no question mark", run(CH2, [THREAD, U("go"), srch3], SH, {"body": "Hi Floyd, tell me what site were you on Monday, please"}), True)
+check("ask: Mario plus one tool is not enough", run(CH2, [THREAD, U("go"), srch3], SH, {"body": q + "\nSearched: Mario said: fired Wed; Mario's messages: Mon to Wed; Gmail: nothing newer"}), True)
 print("%d checks, %d failed" % (n, len(fails)))
 for f in fails: print("FAIL", f)
 print(open(LOG).read()[-900:] if os.path.exists(LOG) else "no log")

@@ -31,7 +31,7 @@ def texts(inp):
 
 # Mario 15 Dec 05:14: a chat asked Floyd which days and site he worked when Mario had already said. A question to a person about
 # days / site / hours / money must list what was searched for that person's latest status, and what each source returned.
-ASKQ = re.compile(r"\b(?:which|what|how many|how much|when did|what time|can you (?:tell|confirm)|could you (?:tell|confirm)|please (?:tell|confirm))\b[^.?\n]{0,50}\b(?:days?|sites?|hours?|amounts?|rate|dates?|times?|pay|paid|owed|invoice|worked|start(?:ed)?|finish(?:ed)?|week)\b", re.I)
+ASKQ = re.compile(r"\b(?:which|what|how many|how much|when did|what time|can you (?:tell|confirm)|could you (?:tell|confirm)|please (?:tell|confirm))\b[^.?\n]{0,50}\b(?:days?|sites?|hours?|amounts?|rate|dates?|pay|paid|owed|invoice|worked|start(?:ed)?|finish(?:ed)?)\b", re.I)
 SRC = {"Mario": r"Mario(?:'s)?\s+(?:messages?|words|said)|Mario said|thread", "Gmail": r"Gmail|e-?mail", "Brain": r"Brain", "ShiftLog": r"ShiftLog",
        "Post Log": r"Post Log", "Drive": r"Drive"}
 def searched_line_ok(txt):
@@ -42,7 +42,7 @@ def searched_line_ok(txt):
     for rx in SRC.values():
         mm = re.search(r"(?:%s)\s*[:\-–—(=]\s*\S{3,}|(?:%s)[^;,\n]{0,15}\b(?:returned|showed|found|nothing|none|says?|said)\b" % (rx, rx), body, re.I)
         got += bool(mm)
-    return got >= 3
+    return got >= 3 and sum(1 for k, rx in SRC.items() if k != "Mario" and re.search(rx, body, re.I)) >= 2
 
 def main():
     d = json.load(sys.stdin)
@@ -55,7 +55,7 @@ def main():
     txt = texts(ti)
     clean = re.sub(r"[*_]", "", txt)
     plain = re.sub(r"`[^`]*`|^>.*$", "", txt, flags=re.M)  # quoting a past message or code is not a chase
-    ask = ASKQ.search(plain) if re.search(r"\?|please|can you|could you", plain, re.I) else None
+    ask = ASKQ.search(plain) if re.search(r"\?|please|can you|could you|how much|which|what site|what days", plain, re.I) else None
     if ask and not CHASE.search(plain):
         L0 = C.load(d.get("transcript_path") or "")
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

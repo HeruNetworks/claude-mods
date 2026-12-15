@@ -13,17 +13,32 @@ try:
 except Exception:
     sys.exit(0)
 I = re.I
-FACT = re.compile(r"£\s?\d|\b\d+(?:\.\d+)?\s?(?:hours?|hrs?|days?|weeks?)\b|\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:paid|unpaid|invoiced|fired|worked|approved|sacked|started|finished|signed off|was sent|were sent|has been sent)\b", I)
-SRC = re.compile(r"\b(?:Seen|Checked|Source|Sources)\s*:|\bMario said\b|\bper Mario\b|\bMario(?:'s)?\s+(?:words|message|note)\b|\bUNSEEN\b|\bUNCHECKED\b|\(source|https?://|\]\(#|\bShiftLog (?:shows|says|record)|\bGmail (?:shows|says|from)|\bBrain (?:says|card)|\bStarling (?:shows|line)", re.I)
+STRONG = re.compile(r"£\s?\d|[$€]\s?\d|\b\d+(?:\.\d+)?\s?(?:hours?|hrs?|h|days?|weeks?|pounds|quid)\b|\b\d{1,3},\d{3}\b|\b\d{1,2}/\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:owed|outstanding|day rate|hourly rate)\b", I)
+WEAK = re.compile(r"\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b|\b(?:paid|unpaid|invoiced|fired|worked|approved|sacked|started|finished|signed off|was sent|were sent|has been sent)\b", I)
+NOTNAME = {"ShiftLog", "Gmail", "Drive", "Brain", "Starling", "QuickBooks", "Heru", "Mario", "Command", "Centre", "Center", "Post", "Log", "Cable", "Thread", "Hatchable", "GitHub", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "The", "This", "That", "Next", "Plan", "Checked", "Seen", "Source", "Searched", "Done", "Needs", "Nothing", "Risks", "Size", "Chat", "Coordinator", "Claude", "Fresh", "Test"}
+def has_person(l):
+    return any(w not in NOTNAME for w in re.findall(r"(?<!^)(?<![.!?]\s)\b([A-Z][a-z]{2,})\b", l))
+PLAN = re.compile(r"\b(?:will|would|going to|asks?|asking|draft(?:ing)?|plan|next|should|could)\b", I)
+def is_fact(l):
+    if CODE.search(l) and not re.search(r"£|\b(?:owed|paid|fired|worked|invoice\w*)\b", l, I):
+        return False
+    if PLAN.search(l):
+        return False
+    return bool(STRONG.search(l) or (WEAK.search(l) and has_person(l)))
+SRC = re.compile(r"\b(?:Seen|Checked|Source|Sources)\s*:\s*(?!(?:x|yes|ok|trust me|n/a|none|nothing)\b)\S{4,}|\bMario said\b|\bper Mario\b|\bMario(?:'s)?\s+(?:words|message|note)\b|\bUNSEEN\b|\bUNCHECKED\b|\(source|https?://|\]\(#|\bShiftLog (?:shows|says|record)|\bGmail (?:shows|says|from)|\bBrain (?:says|card)|\bStarling (?:shows|line)", re.I)
 CODE = re.compile(r"\b(?:PR|pull request|version|v\d+|guard|hook|plugin|test(?:s|ed)?|deploy\w*|merge[dr]?|commit|branch|log line|guards\.log|checklist|reviewer|bench)\b|0\.\d\.\d", I)
 WATCH = re.compile(r"^mcp__hearthbot__(post_message|post_widget|message_coordinator|message_thread)$")
 
 def lines_of(ti):
-    t = ti.get("text") if isinstance(ti.get("text"), str) else ""
-    if isinstance(ti.get("input"), dict):
-        t += "\n" + json.dumps(ti["input"], ensure_ascii=False).replace("\\n", "\n")
+    out = []
+    def walk(v):
+        if isinstance(v, str): out.append(v)
+        elif isinstance(v, dict): [walk(x) for x in v.values()]
+        elif isinstance(v, list): [walk(x) for x in v]
+    walk(ti)
+    t = "\n".join(out)
     t = re.sub(r"`[^`]*`|\"[^\"\n]{0,200}\"|“[^”\n]{0,200}”", " ", t)
-    return [l.strip() for l in t.splitlines() if len(l.strip()) >= 25 and not l.lstrip().startswith(">")]
+    return [l.strip() for l in t.splitlines() if len(l.strip()) >= 15 and not l.lstrip().startswith(">")]
 
 def main():
     d = json.load(sys.stdin)
@@ -32,9 +47,9 @@ def main():
     bad = []
     for l in lines_of(d.get("tool_input") or {}):
         plain = l.replace("**", "")
-        if re.match(r"\W*Needs you:|\W*Nothing needed from you", plain, I) or plain.rstrip().endswith("?") or CODE.search(plain):
+        if re.match(r"\W*Nothing needed from you", plain, I) or plain.rstrip().endswith("?"):
             continue
-        if FACT.search(plain) and not SRC.search(plain):
+        if is_fact(plain) and not SRC.search(plain):
             bad.append(plain[:90])
     if not bad:
         return
