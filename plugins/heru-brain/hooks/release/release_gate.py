@@ -64,7 +64,7 @@ def main():
         problems.append("Public files changed (%s) but public/sw.js was not written since the last deploy, so an installed app keeps the old copy. Bump the version in sw.js and write it, or put 'SW: unchanged <reason>' in the description. (Say 'ROLLBACK' to roll back.)" % ", ".join(sorted(set(public_changed))[:3]))
     if not problems:
         glog("release-gate", "allow", "reviewer %s" % reviewer(desc)); return
-    n = C.refusals("release", sid, add=True)
+    n = C.refusals("release", sid + "t%d" % C.turn_id(L), add=True)
     if n > 2:
         glog("release-gate", "allow-after-2", problems[0]); return
     glog("release-gate", "BLOCK", problems[0])

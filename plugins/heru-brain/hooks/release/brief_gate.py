@@ -33,7 +33,7 @@ def main():
         if POSTS.match(n) and is_plan(json.dumps(inp, ensure_ascii=False).replace("\\n", " ")):
             glog("brief-gate", "allow", "plan found"); return
     sid = str(d.get("session_id") or "")
-    n = C.refusals("brief", sid, add=True)
+    n = C.refusals("brief", sid + "t%d" % C.turn_id(L), add=True)
     if n > 2:
         glog("brief-gate", "allow-after-2", short_tool(tool)); return
     glog("brief-gate", "BLOCK", "no plan posted before " + C.short(tool))

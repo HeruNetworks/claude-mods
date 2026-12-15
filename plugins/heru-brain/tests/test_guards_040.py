@@ -101,6 +101,32 @@ check("final cancelled reminder is no wait", stop((POST, {"text": "ok\nNothing n
 check("chase bold quote", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": '**Latest from Sam (Gmail 12 Dec 10:30):** "all done, sent" \n**Already confirms:** the days were sent\nplease send the rest'}), False)
 check("chase: plain reply to Mario is not gated", run("never-twice/chase_gate.py", [THREAD], "mcp__hearthbot__post_message", {"text": "Needs you: please confirm [x](#cmsg_01ABCdef)"}), False)
 check("chase: card is not gated", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "options_card_display_v0", "text": "still need your yes"}), False)
+
+# 0.4.1: missing-check before the post, done-claim guard, per-turn refusal count, create-only fixture
+MP = "mcp__hearthbot__post_message"
+srch = A(("mcp__Gmail__search_threads", {}), ("mcp__Shiftlog_uk__sl_list_invoices", {}), ("mcp__Google_Drive__search_files", {}), ("mcp__Heru_Brain__brain_search", {}))
+check("missing pre blocks", run("never-twice/missing_check.py", [THREAD, U("go"), HB], MP, {"text": "The invoice is MISSING."}, "pre"), True)
+check("missing pre allows after four searches", run("never-twice/missing_check.py", [THREAD, U("go"), srch], MP, {"text": "The invoice is MISSING."}, "pre"), False)
+check("missing pre NOT SEARCHED escape", run("never-twice/missing_check.py", [THREAD, U("go"), HB], MP, {"text": "Invoice is MISSING.\nNOT SEARCHED: Drive (offline)"}, "pre"), False)
+check("missing pre nothing missing", run("never-twice/missing_check.py", [THREAD, U("go")], MP, {"text": "All fine."}, "pre"), False)
+DC = "never-twice/done_claim.py"
+check("done blocks", run(DC, [THREAD], MP, {"text": "Guard test: the fix is done and it is fixed."}), True)
+check("done I fixed", run(DC, [THREAD], MP, {"text": "I fixed the button."}), True)
+check("done with Seen", run(DC, [THREAD], MP, {"text": "The fix is live.\nSeen: guards.log 05:05 final-line BLOCK"}), False)
+check("done with Checked", run(DC, [THREAD], MP, {"text": "Merged.\nChecked: GitHub PR 6, mergedAt 05:01 showed merged, and it is merged"}), False)
+check("done UNSEEN", run(DC, [THREAD], MP, {"text": "The fix is live, UNSEEN on a screen."}), False)
+check("done negated", run(DC, [THREAD], MP, {"text": "It is not yet live. Nothing is fixed until a fresh chat blocks."}), False)
+check("done future", run(DC, [THREAD], MP, {"text": "Once it is merged I will test it. If it works we ship."}), False)
+check("done quoted", run(DC, [THREAD], MP, {"text": 'Slip: told Mario "it is fixed" before seeing it.'}), False)
+check("done plain status", run(DC, [THREAD], MP, {"text": "Next: reading the register and building the guard."}), False)
+check("done card widget", run(DC, [THREAD], "mcp__hearthbot__post_widget", {"widget": "card", "text": "all done", "input": {}}), True)
+check("done other tool ignored", run(DC, [THREAD], "Bash", {"command": "echo it is fixed"}), False)
+for i in range(3): o = run(DC, [THREAD, U("a")], MP, {"text": "it is fixed"}, sid="turnA")
+check("done allow after 2 in a turn", o, False)
+check("done blocks again next turn", run(DC, [THREAD, U("a"), U("b")], MP, {"text": "it is fixed"}, sid="turnA"), True)
+fx = "/mnt/project-files/test-fixtures/create-only-target.md"
+if os.path.isfile(fx):
+    check("write fixture refused", run("never-twice/create_only.py", [THREAD], "Write", {"file_path": fx}), True)
 print("%d checks, %d failed" % (n, len(fails)))
 for f in fails: print("FAIL", f)
 print(open(LOG).read()[-900:] if os.path.exists(LOG) else "no log")
