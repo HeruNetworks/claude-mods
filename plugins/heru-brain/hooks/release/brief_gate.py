@@ -11,7 +11,7 @@ try:
     import _common as C
 except Exception:
     sys.exit(0)
-GATED = re.compile(r"^mcp__(?!hearthbot__).*__(write_file|write_files|patch_file|upload_file|delete_file|deploy)$")
+GATED = re.compile(r"^mcp__(?!hearthbot__).*__(write_file|write_files|patch_file|upload_file|import_file_from_url|delete_file|deploy)$")
 POSTS = re.compile(r"^mcp__hearthbot__(post_message|post_widget|request_decision|update_progress_checklist)$")
 
 def is_plan(t):
@@ -22,6 +22,9 @@ def main():
     tool = str(d.get("tool_name") or "")
     if not GATED.match(tool):
         return
+    ti = d.get("tool_input") or {}
+    if re.search(r"\brollback\b", " ".join(str(ti.get(k) or "") for k in ("summary", "intent", "description")), re.I):
+        glog("brief-gate", "allow", "rollback"); return
     L = C.load(d.get("transcript_path") or "")
     allc = list(C.calls(L))
     if not any(n.startswith("mcp__hearthbot__") for n, _ in allc):

@@ -69,17 +69,38 @@ check("final stop waiting ok", stop((POST, {"text": "ok\nNothing needed from you
 check("final stop already blocked once", stop((POST, {"text": "all done"}), active=True), False)
 check("final stop no post", stop(("mcp__hearthbot__no_reply_needed", {})), False)
 # chase gate
-CH = "mcp__hearthbot__post_message"
-check("chase no quote", run("never-twice/chase_gate.py", [THREAD], CH, {"text": "Draft: Hi Binghi, please send the timesheets, still waiting."}), True)
-check("chase quoted", run("never-twice/chase_gate.py", [THREAD], CH, {"text": 'Latest from Binghi: "they finished working, approved" (Gmail, 14 Dec)\nAlready confirms: days approved\nStill waiting on the invoice number.'}), False)
-check("chase nothing received", run("never-twice/chase_gate.py", [THREAD], CH, {"text": "Latest from Binghi: nothing received (checked Gmail, Post Log, ShiftLog, Brain)\nAlready confirms: nothing\nplease send the sheet"}), False)
-check("chase not a chase", run("never-twice/chase_gate.py", [THREAD], CH, {"text": "Released v10, checked live."}), False)
-check("chase quoted slip is fine", run("never-twice/chase_gate.py", [THREAD], CH, {"text": "Slip: `still waiting` was wrongly said"}), False)
+CH = "mcp__hearthbot__post_widget"
+check("chase no quote", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": "Draft: Hi Binghi, please send the timesheets, still waiting."}), True)
+check("chase quoted", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": 'Latest from Binghi: "they finished working, approved" (Gmail, 14 Dec)\nAlready confirms: days approved\nStill waiting on the invoice number.'}), False)
+check("chase nothing received", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": "Latest from Binghi: nothing received (checked Gmail, Post Log, ShiftLog, Brain)\nAlready confirms: nothing\nplease send the sheet"}), False)
+check("chase not a chase", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": "Released v10, checked live."}), False)
+check("chase quoted slip is fine", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": "Slip: `still waiting` was wrongly said"}), False)
 check("chase email draft", run("never-twice/chase_gate.py", [THREAD], "mcp__Gmail__create_draft", {"body": "Hi, following up on the invoice."}), True)
 # cant claim
 CC = "never-twice/cant_claim_check.py"
 check("cant claim blocked", run(CC, [THREAD, HB], "mcp__hearthbot__post_message", {"text": "That PDF needs a sign-up, I can't get anything from it."}, "pre"), True)
 check("cant claim tried", run(CC, [THREAD, A(("WebFetch", {"url": "x"}))], "mcp__hearthbot__post_message", {"text": "Tried: fetched the PDF link with WebFetch, got 403 sign-in page. It needs a sign-up."}, "pre"), False)
+
+# review fixes (15 Dec): denied attempt must not excuse its retry, scope, wording
+def AI(i, name, inp): return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": i, "name": name, "input": inp}]}}
+def RES(i, err): return {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "is_error": err, "content": "x"}]}}
+d1 = AI("d1", DEP, {"summary": "x"})
+check("rel retry after denied deploy", run("release/release_gate.py", [THREAD, pub, d1, RES("d1", True)], DEP, {"summary": "x. Reviewed by: Sam"}), True)
+check("rel retry, own call in transcript", run("release/release_gate.py", [THREAD, pub, AI("cur", DEP, {})], DEP, {"summary": "x. Reviewed by: Sam"}, extra={"tool_use_id": "cur"}), True)
+check("rel real earlier deploy resets", run("release/release_gate.py", [THREAD, pub, d1, RES("d1", False), A(("mcp__Hatchable__write_file", {"path": "api/y.js"}))], DEP, {"summary": "x. Reviewed by: Sam"}), False)
+check("rel mcp/ file not public", run("release/release_gate.py", [THREAD, A(("mcp__Hatchable__write_file", {"path": "mcp/tool.js"}))], DEP, {"summary": "x. Reviewed by: Sam"}), False)
+check("rel sw patched", run("release/release_gate.py", [THREAD, pub, A(("mcp__Hatchable__patch_file", {"path": "public/sw.js", "old_text": "'v1'", "new_text": "'v2'"}))], DEP, {"summary": "x. Reviewed by: Sam"}), False)
+check("rel none yet", run("release/release_gate.py", [THREAD], DEP, {"summary": "x. Reviewed by: none yet"}), True)
+check("rel this session", run("release/release_gate.py", [THREAD], DEP, {"summary": "x. Reviewed by: this session"}), True)
+check("rel lowercase rollback", run("release/release_gate.py", [THREAD, pub], DEP, {"summary": "rollback to v9"}), False)
+check("brief rollback", run("release/brief_gate.py", [THREAD, HB], DEP, {"summary": "ROLLBACK to v9"}), False)
+if os.path.isfile(shared):
+    check("write retry after denied write", run("never-twice/create_only.py", [THREAD, AI("w1", "Write", {"file_path": shared}), RES("w1", True)], "Write", {"file_path": shared}), True)
+check("final needs but resolved", stop((POST, {"text": "ok\nNeeds you: tap yes on [Fix](#cmsg_01ABCdef)"}), ("mcp__hearthbot__set_thread_resolved", {"resolved": True})), True)
+check("final cancelled reminder is no wait", stop((POST, {"text": "ok\nNothing needed from you, waiting on PR until 09:00"}), ("mcp__hearthbot__set_thread_reminder", {"days": 0})), True)
+check("chase bold quote", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "message_compose_v1", "text": '**Latest from Sam (Gmail 12 Dec 10:30):** "all done, sent" \n**Already confirms:** sent\nplease send the rest'}), False)
+check("chase: plain reply to Mario is not gated", run("never-twice/chase_gate.py", [THREAD], "mcp__hearthbot__post_message", {"text": "Needs you: please confirm [x](#cmsg_01ABCdef)"}), False)
+check("chase: card is not gated", run("never-twice/chase_gate.py", [THREAD], CH, {"widget": "options_card_display_v0", "text": "still need your yes"}), False)
 print("%d checks, %d failed" % (n, len(fails)))
 for f in fails: print("FAIL", f)
 print(open(LOG).read()[-900:] if os.path.exists(LOG) else "no log")

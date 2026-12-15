@@ -70,10 +70,13 @@ def main():
     if not posts or C.short(posts[-1][0]) == "request_decision":
         return
     kind = classify(last_line(posts[-1][1].get("text")))
-    resolved = any(C.short(n) == "set_thread_resolved" and i.get("resolved") is not False for n, i in calls)
-    waited = any(C.short(n) in WAITERS and not i.get("stop") for n, i in calls)
+    okset = {(n, json.dumps(i, sort_keys=True)) for _, n, i in C.ok_calls(T)}
+    resolved = any(C.short(n) == "set_thread_resolved" and json.loads(j).get("resolved") is not False for n, j in okset)
+    waited = any(C.short(n) in WAITERS and not i.get("stop") and i.get("enabled") is not False and (C.short(n) != "set_thread_reminder" or int(i.get("days") or 0) > 0) for n, i in calls)
     problem = ""
-    if not kind:
+    if kind == "needs" and resolved:
+        problem = "the last line says 'Needs you' but this turn also resolved the chat. A chat that needs Mario stays open: un-resolve it (set_thread_resolved resolved false) or end with 'Nothing needed from you, closing'."
+    elif not kind:
         problem = "the last message has no closing line. " + HELP
     elif kind == "close" and not resolved:
         problem = "you said 'Nothing needed from you, closing' but this chat is not resolved. Call set_thread_resolved now (or, if something is still open, post 'Needs you: ...' instead)."

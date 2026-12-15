@@ -57,6 +57,25 @@ def calls(T):
                 if isinstance(b, dict) and b.get("type") == "tool_use":
                     yield str(b.get("name") or ""), (b.get("input") or {})
 
+def ok_calls(L, exclude_id=None):
+    """(index, name, input) for tool calls that really ran: skips the call being judged right now and any call whose
+    result came back as an error (a denied call is an error result), so a refused attempt cannot excuse its own retry."""
+    bad = set()
+    for o in L:
+        if o.get("type") == "user":
+            c = (o.get("message") or {}).get("content")
+            if isinstance(c, list):
+                for b in c:
+                    if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error"):
+                        bad.add(b.get("tool_use_id"))
+    out = []
+    for i, o in enumerate(L):
+        if o.get("type") == "assistant":
+            for b in (o.get("message") or {}).get("content") or []:
+                if isinstance(b, dict) and b.get("type") == "tool_use" and (exclude_id is None or b.get("id") != exclude_id) and b.get("id") not in bad:
+                    out.append((i, str(b.get("name") or ""), b.get("input") or {}))
+    return out
+
 def short(name):
     return name.split("__")[-1]
 
@@ -66,7 +85,7 @@ def deny(reason):
 def refusals(guard, sid, add=False):
     """Count refusals per chat so a guard can never leave a chat unable to act: callers allow after 2."""
     d = os.environ.get("HERU_GUARD_STATE") or tempfile.gettempdir()
-    p = os.path.join(d, "heru-guard-%s-%s.n" % (guard, re.sub(r"\W", "", sid or "x")[:40]))
+    p = os.path.join(d, "heru-guard-%s-%s.n" % (guard, re.sub(r"\W", "", sid or "nosid%d" % os.getppid())[:40]))
     n = 0
     try:
         n = int(open(p).read() or 0)

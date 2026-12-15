@@ -116,7 +116,7 @@
         ]
       },
       {
-        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__message_coordinator|mcp__Post_Log__post_send|mcp__Post_Log__post_reply|mcp__Shiftlog_uk__sl_propose_email|mcp__Gmail__create_draft|mcp__Gmail__send_message|mcp__Gmail__reply|mcp__Gmail__update_draft|mcp__Hatchable_MCP__create_draft|mcp__Hatchable_MCP__update_draft",
+        "matcher": "mcp__hearthbot__post_widget|mcp__Post_Log__post_send|mcp__Post_Log__post_reply|mcp__Shiftlog_uk__sl_propose_email|mcp__Gmail__create_draft|mcp__Gmail__send_message|mcp__Gmail__reply|mcp__Gmail__update_draft|mcp__Hatchable_MCP__create_draft|mcp__Hatchable_MCP__update_draft",
         "hooks": [
           {
             "type": "command",
@@ -136,7 +136,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(write_file|write_files|patch_file|upload_file|delete_file|deploy)",
+        "matcher": "mcp__.*__(write_file|write_files|patch_file|upload_file|import_file_from_url|delete_file|deploy)",
         "hooks": [
           {
             "type": "command",

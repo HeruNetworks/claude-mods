@@ -24,7 +24,7 @@ def main():
     if p[len(root):].startswith(SCRATCH):
         return
     L = C.load(d.get("transcript_path") or "")
-    if any(n == "Write" and str(i.get("file_path") or "") == p for n, i in C.calls(L)):
+    if any(n == "Write" and str(i.get("file_path") or "") == p for _, n, i in C.ok_calls(L, d.get("tool_use_id"))):
         glog("create-only", "allow", "own file"); return
     n = C.refusals("createonly", str(d.get("session_id") or ""), add=True)
     base, ext = os.path.splitext(p)

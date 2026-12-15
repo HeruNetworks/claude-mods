@@ -4,7 +4,7 @@ Before a chase or a "still needed / still waiting for" claim goes to anyone, the
 line on that topic, quoted, and what it already confirms:
     Latest from <name>: "<their words>" (<where: Gmail, Post Log, Brain, ShiftLog>, <date>)
     Already confirms: <what that settles>
-Runs on PreToolUse of the posts Mario reads, Post Log sends, ShiftLog/Gmail email drafts. Not a check that the quote is real
+Runs on PreToolUse of message drafts shown to Mario (post_widget message_compose), Post Log sends, ShiftLog/Gmail email drafts. Not on plain replies to Mario. Not a check that the quote is real
 (a chat could invent one); it makes the chat look first and puts the line where Mario can see it. Escape for a first chase
 with nothing received yet: 'Latest from <name>: nothing received (checked Gmail, Post Log, ShiftLog, Brain)'.
 Refuses at most twice per chat. Fails open on any error."""
@@ -16,9 +16,9 @@ try:
 except Exception:
     sys.exit(0)
 CHASE = re.compile(r"\b(chase|chasing|chaser|still (?:need|needed|waiting|outstanding|missing|owe|owed|haven't|have not)|we(?:'re| are) still (?:waiting|missing)|(?:please|can you|could you) (?:send|confirm|reply|let me know)|reminder (?:to|that|about)|any update on|following up|follow up|haven't (?:heard|received)|not (?:yet )?received)\b", re.I)
-LATEST = re.compile(r"Latest from [^:\n]{2,40}:\s*(?:[\"“'‘][^\n]{6,}|nothing received[^\n]*(?:gmail)[^\n]*)", re.I)
+LATEST = re.compile(r"Latest from [^\n]{2,80}?:\s*(?:[\"“'‘][^\n]{6,}|nothing received[^\n]*(?:gmail)[^\n]*)", re.I)
 CONFIRMS = re.compile(r"Already confirms?:\s*\S.{5,}|Confirms nothing", re.I)
-WATCH = re.compile(r"^mcp__(hearthbot__(post_message|post_widget|request_decision|message_coordinator)|Post_Log__post_(send|reply)|Shiftlog_uk__sl_propose_email|Gmail__(create_draft|send_message|reply|update_draft)|Hatchable_MCP__(create_draft|update_draft))$")
+WATCH = re.compile(r"^mcp__(hearthbot__post_widget|Post_Log__post_(send|reply)|Shiftlog_uk__sl_propose_email|Gmail__(create_draft|send_message|reply|update_draft)|Hatchable_MCP__(create_draft|update_draft))$")
 
 def texts(inp):
     out = []
@@ -34,11 +34,15 @@ def main():
     tool = str(d.get("tool_name") or "")
     if not WATCH.match(tool):
         return
-    txt = texts(d.get("tool_input") or {})
+    ti = d.get("tool_input") or {}
+    if tool.endswith("post_widget") and "message_compose" not in str(ti.get("widget") or ""):
+        return  # only drafts go to someone else; cards and replies to Mario are not chases
+    txt = texts(ti)
+    clean = re.sub(r"[*_]", "", txt)
     plain = re.sub(r"`[^`]*`|^>.*$", "", txt, flags=re.M)  # quoting a past message or code is not a chase
     if not CHASE.search(plain):
         return
-    if LATEST.search(txt) and CONFIRMS.search(txt):
+    if LATEST.search(clean) and CONFIRMS.search(clean):
         glog("chase-gate", "allow", "quote present"); return
     n = C.refusals("chase", str(d.get("session_id") or ""), add=True)
     m = CHASE.search(plain).group(0)
