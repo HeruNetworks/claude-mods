@@ -1,0 +1,119 @@
+{
+ "A idle-or-stopped": {
+  "kw": [
+   "idle",
+   "stopped after",
+   "went quiet",
+   "never stop",
+   "waiting on me",
+   "going idle"
+  ],
+  "enforce": "stop-check hook + sweep.py watchdog",
+  "status": "code-live"
+ },
+ "B asked-mario-settled-or-lookupable": {
+  "kw": [
+   "asked again",
+   "asking",
+   "look it up",
+   "settled",
+   "re-ask",
+   "haven't even checked",
+   "just look"
+  ],
+  "enforce": "missing-check hook + brain_check hook",
+  "status": "code-built-not-installed"
+ },
+ "C whole-message-pasted": {
+  "kw": [
+   "whole message",
+   "auto-attach",
+   "auto_attach",
+   "pasted to",
+   "attached mario's whole"
+  ],
+  "enforce": "paste guard on message_thread / start_thread",
+  "status": "code-live"
+ },
+ "D claim-without-reading-source": {
+  "kw": [
+   "said done",
+   "called done",
+   "claimed",
+   "stale",
+   "without reading",
+   "without looking",
+   "approved",
+   "printed perfectly",
+   "never tapped",
+   "answered card",
+   "open card",
+   "unproven",
+   "guess"
+  ],
+  "enforce": "claim check hook (open/done/approved/sent/printed need a read in same turn) + Live: line in lint",
+  "status": "partly"
+ },
+ "E released-without-review-or-test": {
+  "kw": [
+   "without testing",
+   "without the second-chat",
+   "released without",
+   "load test",
+   "typo",
+   "didn't test",
+   "screen check",
+   "reviewer"
+  ],
+  "enforce": "deploy-gate: refuse deploy without review record and screen-check record",
+  "status": "partly"
+ },
+ "F invented-rule-or-wording": {
+  "kw": [
+   "invented",
+   "never said",
+   "over-read",
+   "never his rule",
+   "30-minute",
+   "batch releases",
+   "widen"
+  ],
+  "enforce": "any rule quoted to a chat must cite a project-instruction line or Brain id (lint)",
+  "status": "none"
+ },
+ "G card-answer-misread": {
+  "kw": [
+   "tap",
+   "card",
+   "option 2",
+   "by position",
+   "general go-ahead",
+   "own card"
+  ],
+  "enforce": "pass chosen words not numbers; read-back; reject answers not matching option text",
+  "status": "weak"
+ },
+ "H ask-dropped": {
+  "kw": [
+   "never started",
+   "not built",
+   "not tracked",
+   "never put on",
+   "still not done",
+   "owner",
+   "dropped"
+  ],
+  "enforce": "asks ledger asks-today.md with owner; sweep lists unowned",
+  "status": "none"
+ },
+ "I names-leaked": {
+  "kw": [
+   "claude",
+   "ai name",
+   "test login",
+   "screenshots showed"
+  ],
+  "enforce": "brain_scan_draft + ShiftLog connector scan",
+  "status": "code-live"
+ }
+}

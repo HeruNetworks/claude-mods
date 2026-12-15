@@ -8,10 +8,30 @@ Escape hatch (honest disclosure): a reply containing a line "NOT SEARCHED: <sour
 Fails open: any error in this script lets the reply through.
 """
 import json, re, sys
+import os as _o, sys as _s
+_s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))
+try:
+    from _glog import glog
+except Exception:
+    def glog(*a, **k): pass
+def posted_text(name, inp):
+    """Text Mario actually sees: what a post_message / post_widget call sends."""
+    if not str(name).endswith(("__post_message", "__post_widget")) or not isinstance(inp, dict):
+        return ""
+    t = inp.get("text")
+    return t if isinstance(t, str) and t else json.dumps(inp, ensure_ascii=False)
+CODEISH = re.compile(r"\.(?:js|ts|py|json|html|css|sh|md)\b|\b(?:404|function|import|module|selector|column|table|console|build|test|script|hook|variable|file path|endpoint|route)\b", re.I)
+def claim_in(text):
+    """A claim counts unless it is plainly about code (a file, a 404, a test). MISSING in capitals always counts."""
+    if re.search(r"\bMISSING\b", text or ""):
+        return "MISSING"
+    for m in CLAIM.finditer(text or ""):
+        if not CODEISH.search(text[max(0, m.start() - 80):m.end() + 80]):
+            return m.group(0)
+    return ""
 
 CLAIM = re.compile(
-    r"\bMISSING\b"
-    r"|\b(?:is|are|was|were|still|currently)\s+missing\b"
+    r"\b(?:is|are|was|were|still|currently)\s+missing\b"
     r"|\bnot\s+(?:been\s+)?(?:received|found|in\s+(?:the\s+)?(?:brain|gmail|drive|shiftlog))\b"
     r"|\b(?:haven'?t|hasn'?t|have\s+not|has\s+not|didn'?t|did\s+not)\s+(?:received|found|seen|had)\b"
     r"|\b(?:can'?t|cannot|couldn'?t|could\s+not|unable\s+to)\s+find\b"
@@ -46,30 +66,35 @@ def main():
     # last real user message = start of this turn
     start = 0
     for i, r in enumerate(rows):
-        if r.get("type") == "user":
+        if isinstance(r, dict) and r.get("type") == "user":
             c = (r.get("message") or {}).get("content")
             if isinstance(c, str) or (isinstance(c, list) and any(b.get("type") == "text" for b in c if isinstance(b, dict))):
                 if not r.get("isMeta") and not r.get("isSidechain"):
                     start = i
     turn = rows[start + 1:]
-    names, final = [], ""
+    names, final, posts = [], "", []
     for r in turn:
-        if r.get("type") != "assistant":
+        if not isinstance(r, dict) or r.get("type") != "assistant":
             continue
         c = (r.get("message") or {}).get("content") or []
         text = "".join(b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text")
         for b in c:
             if isinstance(b, dict) and b.get("type") == "tool_use":
                 names.append(b.get("name", ""))
+                posts.append(posted_text(b.get("name", ""), b.get("input")))
         if text.strip():
             final = text  # last assistant text = the final reply
     # also allow data["last_assistant_message"] if present
-    final = data.get("last_assistant_message") or final
-    if not final or not CLAIM.search(final) or DISCLOSE.search(final):
+    final = str(data.get("last_assistant_message") or final or "")
+    final = "\n".join([x for x in posts if x] + [final or ""])  # what Mario sees, plus typed text
+    hit = claim_in(final)
+    if not hit or DISCLOSE.search(final):
         return 0
     missing = [s for s in ("Gmail", "ShiftLog", "Drive", "Brain") if s not in sources_run(names)]
     if not missing:
+        glog("missing-check", "allow", "searched all four")
         return 0
+    glog("missing-check", "BLOCK", hit)
     reason = ("MISSING-CLAIM CHECK: your reply says something is missing / not received / not found, "
               "but this turn did not search: " + ", ".join(missing) + ". "
               "Search those now (Gmail search_threads, ShiftLog sl_* tools, Drive search_files, brain_search) "
@@ -79,4 +104,8 @@ def main():
     return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception:
+        code = 0  # fail open
+    sys.exit(code or 0)

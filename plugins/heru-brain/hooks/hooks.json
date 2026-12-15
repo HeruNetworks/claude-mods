@@ -20,6 +20,16 @@
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/missing_check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/claim_read_check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/checked-line.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
           }
         ]
       }
@@ -41,6 +51,54 @@
           {
             "type": "command",
             "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/resolve_guard.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard/list_lint.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__deploy",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/deploy-gate.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/screen-check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" pre; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*__deploy",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/release/screen-check.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" post; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/slip_brief.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\"; exit 0",
             "timeout": 10
           }
         ]
