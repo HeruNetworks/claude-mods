@@ -35,6 +35,7 @@ def turn_rows(rows):
 
 def main():
     if os.path.exists(OFF):
+        glog("file-inspect", "skip", "OFF file")
         return 0
     mode = sys.argv[1] if len(sys.argv) > 1 else "stop"
     try:
@@ -66,6 +67,7 @@ def main():
             final = posted[-1] + "\n" + final   # thread chats talk to Mario through post_message, not plain text
             texts.extend(posted)
         if not final:
+            glog("file-inspect", "skip", mode + " no text")
             return 0
         reasons = []
         # 1) done claim about a drawing job needs an inspection and a File type line
@@ -81,6 +83,9 @@ def main():
         if fails >= 2 and JOB.search(" ".join(texts)) and not any("brain_ask_fable" in n for n in tools) and not NOT_ESCALATED.search(final):
             reasons.append("ESCALATE CHECK: this turn shows two failed attempts on a drawing/file job. Stop trying a third time: "
                 "call brain_ask_fable with what the file really is and what failed, or add 'NOT ESCALATED: <reason, 10+ chars>'.")
+        if not reasons:
+            job = bool(JOB.search(final) and DONE.search(final))
+            glog("file-inspect", "allow", mode + (" job-claim with inspection/escape" if job else " no drawing-job claim"))
         if reasons:
             sid = str(data.get("session_id") or "")
             if C.refusals("fileinspect", sid + "t%d" % C.turn_id(rows), add=True) > 2:
