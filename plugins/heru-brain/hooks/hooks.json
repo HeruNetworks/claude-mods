@@ -179,6 +179,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/hooks/never-twice/file_inspect.py\"; [ -f \"$f\" ] && command -v python3 >/dev/null || exit 0; python3 -I \"$f\" pre; exit 0",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
