@@ -36,6 +36,7 @@ def turn_rows(rows):
 def main():
     if os.path.exists(OFF):
         return 0
+    mode = sys.argv[1] if len(sys.argv) > 1 else "stop"
     try:
         data = json.load(sys.stdin)
         rows = [json.loads(x) for x in open(data.get("transcript_path"), encoding="utf-8") if x.strip()]
@@ -43,7 +44,7 @@ def main():
         return 0
     try:
         turn = turn_rows(rows)
-        tools, cmds, final, texts = [], [], "", []
+        tools, cmds, final, texts, posted = [], [], "", [], []
         for r in turn:
             if r.get("type") != "assistant":
                 continue
@@ -54,8 +55,16 @@ def main():
             for b in c:
                 if isinstance(b, dict) and b.get("type") == "tool_use":
                     tools.append(b.get("name", ""))
-                    cmds.append(json.dumps(b.get("input") or {})[:4000])
+                    if str(b.get("name", "")).endswith(("post_message", "post_widget")) and isinstance((b.get("input") or {}).get("text"), str):
+                        posted.append(b["input"]["text"])
+                    if not str(b.get("name", "")).startswith("mcp__hearthbot__"):   # words in a post are not an inspection
+                        cmds.append(json.dumps(b.get("input") or {})[:4000])
         final = data.get("last_assistant_message") or final
+        if mode == "pre":
+            final = str((data.get("tool_input") or {}).get("text") or "")
+        elif posted:
+            final = posted[-1] + "\n" + final   # thread chats talk to Mario through post_message, not plain text
+            texts.extend(posted)
         if not final:
             return 0
         reasons = []
@@ -75,10 +84,13 @@ def main():
         if reasons:
             sid = str(data.get("session_id") or "")
             if C.refusals("fileinspect", sid + "t%d" % C.turn_id(rows), add=True) > 2:
-                glog("file-inspect", "allow-after-2", "stop")
+                glog("file-inspect", "allow-after-2", mode)
                 return 0
-            glog("file-inspect", "BLOCK", "inspect" if reasons[0].startswith("FILE-INSPECT") else "escalate")
-            print(json.dumps({"decision": "block", "reason": " ".join(reasons)}))
+            glog("file-inspect", "BLOCK", ("pre " if mode == "pre" else "stop ") + ("inspect" if reasons[0].startswith("FILE-INSPECT") else "escalate"))
+            if mode == "pre":
+                C.deny(" ".join(reasons))
+            else:
+                print(json.dumps({"decision": "block", "reason": " ".join(reasons)}))
     except Exception:
         return 0
     return 0
