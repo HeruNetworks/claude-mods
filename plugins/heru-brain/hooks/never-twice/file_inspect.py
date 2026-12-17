@@ -9,10 +9,25 @@ Checks that the inspection RAN, not that it was good. Fails open on any error. E
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 try:
-    from _glog import glog
+    from _glog import glog as _glog
     import _common as C
 except Exception:
     sys.exit(0)
+
+def glog(guard, decision, note=""):
+    """Writes the shared guards.log AND its own file: guards run in parallel and append to a network mount, so a line in the
+    shared log can be lost when another guard writes at the same moment (0.4.5 retest showed a refusal with no line)."""
+    _glog(guard, decision, note)
+    try:
+        import datetime
+        base = next((b for b in ("/mnt/attach/project-files", "/mnt/project-files") if os.path.isdir(b + "/slip-ups")), None)
+        path = os.environ.get("HERU_GUARD_LOG")
+        path = (path + ".file-inspect") if path else (base + "/slip-ups/file-inspect.log" if base else None)
+        if path:
+            with open(path, "a") as f:
+                f.write(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S ") + decision + " " + str(note)[:80].replace("\n", " ") + "\n")
+    except Exception:
+        pass
 OFF = "/mnt/project-files/hooks/file-inspect/OFF"   # rollback switch: create this file and the guard does nothing
 
 JOB = re.compile(r"\.(pdf|png|jpe?g|svg|dwg|dxf|tiff?)\b|\b(drawing|floor ?plan|master plan|route picture|plan image|scan(?:ned)?)\b", re.I)
